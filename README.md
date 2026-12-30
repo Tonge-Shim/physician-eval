@@ -4,7 +4,7 @@ A bilingual web client for physicians who consult simulated patients and rate th
 
 ## Preview
 
-Open `index.html` in a browser. The initial page works without a build step or network connection. Switch between Korean and English in the header. The preview shows one example cycle and keeps sign-in disabled.
+The hosted page requests the study settings before enabling sign-in. Use **Retry connection** if the study server was unavailable. For an offline preview, clear the `study-api` meta tag's content in a local copy of `index.html` and open it in a browser. The preview shows one example cycle and keeps sign-in disabled.
 
 ## Connect a study
 
@@ -14,7 +14,7 @@ Set the `study-api` meta tag in the deployed copy of `index.html`. Leave it empt
 <meta name="study-api" content="/api/">
 ```
 
-A separate HTTPS API URL must end in `/`. Its server must allow the exact frontend origin and handle CORS preflight for `GET`, `POST`, `Authorization` and `Content-Type`. Serve only the participant endpoints below. Keep model credentials, access codes, session records and study assignments on the server.
+A separate HTTPS API URL must end in `/`. The server must allow the exact frontend origin and handle CORS preflight for `GET`, `POST`, `Authorization` and `Content-Type`. For free ngrok domains, also allow the `ngrok-skip-browser-warning` request header. Serve only the participant endpoints below. Keep model credentials, access codes, session records and study assignments on the server.
 
 | Method | Path relative to the API base | Purpose |
 | --- | --- | --- |

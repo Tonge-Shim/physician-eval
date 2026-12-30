@@ -12,8 +12,12 @@ const esc = text => String(text == null ? "" : text).replace(/[&<>"']/g, x =>
 const patient = label => t("환자 ", "Patient ") + label;
 const primary = text => `<button type="submit" class="primary">${text}<span aria-hidden="true">→</span></button>`;
 
-async function api(path, payload) {
-  const options = {headers: {}, cache: "no-store", credentials: "omit", redirect: "error"};
+async function api(path, payload, signal) {
+  const options = {headers: {}, cache: "no-store", credentials: "omit", redirect: "error", signal};
+  // The free ngrok domain otherwise serves an HTML interstitial on browser GETs.
+  if (new URL(apiRoot, location.href).hostname.endsWith(".ngrok-free.dev")) {
+    options.headers["ngrok-skip-browser-warning"] = "1";
+  }
   if (code) options.headers.Authorization = "Bearer " + code;
   if (payload) {
     options.method = "POST";
@@ -73,13 +77,18 @@ function loginPage() {
       <small>${available
         ? t("같은 코드로 다시 접속하면 저장된 상담부터 이어집니다.", "Use the same code to resume your session.")
         : apiRoot
-          ? t("평가 서버에 연결할 수 없습니다. 잠시 후 새로고침해 주세요.", "The study is unavailable. Please refresh the page later.")
+          ? t("평가 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", "The study is unavailable. Please try again shortly.")
           : t("미리보기 화면입니다. 평가 서버 연결 후 참여할 수 있습니다.", "Preview only. Sign-in will be available when the study is connected.")}</small>
+      ${!available && apiRoot ? `<button type="button" id="retry" class="outline">${t("다시 연결","Retry connection")}</button>` : ""}
     </form>
   </section>`;
   $("languageChoice").value = lang;
   const button = $("login").querySelector("button");
   button.disabled = !available;
+  if ($("retry")) $("retry").onclick = async () => {
+    $("retry").disabled = $("language").disabled = true;
+    await start();
+  };
   if (!available) return;
   $("login").onsubmit = async event => {
     event.preventDefault();
@@ -424,6 +433,8 @@ function render() {
 
 async function start() {
   if (apiRoot) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const url = new URL(apiRoot, location.href);
       const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -431,7 +442,7 @@ async function start() {
           (url.protocol !== "https:" && !(local && url.protocol === "http:"))) {
         throw new Error("Invalid study API address");
       }
-      const settings = await api("study/config");
+      const settings = await api("study/config", null, controller.signal);
       if (settings.mock === false && settings.auto_doctor === false &&
           Array.isArray(settings.test_codes) && settings.test_codes.length === 0 &&
           Number.isInteger(settings.cycles) && settings.cycles > 0 &&
@@ -440,6 +451,8 @@ async function start() {
       }
     } catch {
       // Keep sign-in disabled until a participant service is available.
+    } finally {
+      clearTimeout(timeout);
     }
   }
   loginPage();

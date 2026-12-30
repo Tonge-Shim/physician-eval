@@ -58,6 +58,7 @@ header {background:var(--paper);border-bottom:1px solid var(--line)}
 #login small {margin-top:9px}
 #login .primary {width:100%;margin:26px 0 6px;padding:14px}
 #login .primary:disabled {background:#718b86;cursor:not-allowed}
+#retry {margin-top:12px;width:100%}
 #login input:disabled {background:#f4f7f7;cursor:not-allowed}
 .workspace {display:grid;grid-template-columns:285px minmax(0,1fr);gap:22px;padding:28px 0}
 aside {display:flex;flex-direction:column;gap:16px}
