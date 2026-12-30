@@ -69,9 +69,15 @@ aside .panel {padding:22px}
 .sequence .current {background:var(--accent);color:white;font-weight:650}
 .sequence .past,.role {background:var(--mint);color:#15574e;border-color:#d3e8df}
 .role.warm {background:#fdf4e7;color:#83521f;border-color:#efdeca}
-.role h3 {margin:5px 0 14px}
+.role h3 {margin:5px 0 10px}
 .role small {color:inherit}
-.role p {font-size:15px;margin-bottom:13px}
+.role p {font-size:15px}
+.role-steps {list-style:none;padding:0;margin:12px 0;font-size:14px;line-height:1.5}
+.role-steps li+li {margin-top:8px}
+.role strong {margin-right:4px}
+.role-example {border:0;border-top:1px solid;border-color:inherit;border-radius:0;margin-bottom:4px}
+.role-example summary {color:inherit;padding:9px 0;font-size:14px}
+.role-example p {font-size:14px;margin:0 0 9px}
 .chat {display:flex;flex-direction:column;overflow:hidden;height:calc(100dvh - 128px);min-height:665px}
 .chat-title {padding:22px 26px;justify-content:space-between;border-bottom:1px solid var(--line)}
 .track {gap:15px;color:var(--soft);font-size:14px}
@@ -90,7 +96,16 @@ article div {background:#eef2f3;padding:12px 16px;border-radius:4px 15px 15px;wh
 .doctor {align-self:flex-end}
 .doctor div {background:#17695e;color:#fff;border-radius:15px 4px 15px 15px}
 .doctor small {text-align:right}
-.waiting {color:var(--accent);font-size:14px;padding:7px}
+.waiting {display:flex;align-items:center;gap:9px;color:var(--accent);font-size:14px;padding:7px}
+.waiting:before {content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:no-preference) {
+  .waiting:before {animation:waiting 1s ease-in-out alternate infinite}
+  @keyframes waiting {to {opacity:.25}}
+}
+.composer[inert] textarea,.composer[inert] input {background:#f4f7f7}
+.composer[inert] textarea::placeholder {color:transparent}
+.key-hint {font-size:12px;margin-right:auto}
+@media(max-width:900px),(pointer:coarse) {.key-hint {display:none}}
 .composer {padding:18px 26px 22px;border-top:1px solid var(--line)}
 .composer label {margin:10px 0}
 .composer textarea {margin-top:10px}
@@ -174,4 +189,42 @@ blockquote {background:#f2f6f6;border-radius:10px;padding:16px;white-space:pre-w
   .scale span,.rank-options span {font-size:14px;padding:11px 5px}
   button {padding:10px 12px;font-size:14px}
   .primary {gap:7px}
+}
+
+.example-link,.practice a {font-weight:650;color:var(--accent);text-decoration:none}
+.example-link {display:inline-flex;align-items:center;gap:12px;background:white;border:1px solid #a4c9c3;border-radius:10px;font-size:15px;padding:10px 16px;margin-top:20px}
+.example-link:hover {background:var(--mint)}
+.practice a:hover {text-decoration:underline;text-underline-offset:3px}
+.practice #nav {font-size:14px;gap:18px}
+.example-bar {padding:20px 0 0}
+.example-bar strong {display:inline-block;padding:4px 10px;margin-right:8px;border-radius:6px;background:#dcefe8;color:var(--accent);font-size:14px}
+.example-bar span {color:var(--soft);font-size:14px}
+.example-bar nav {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.example-bar select {min-width:0;margin:0;height:44px;padding:6px 12px}
+.practice .workspace {padding-top:18px}
+.practice .sequence button {flex:1;padding:6px 0;border-radius:7px;background:#f2f5f5;color:var(--soft);font-size:13px;white-space:nowrap}
+.practice .sequence button:hover {border-color:var(--accent)}
+.practice .sequence button[aria-current] {background:var(--accent);color:white}
+.practice .chat {height:calc(100dvh - 225px);min-height:555px}
+.practice .chat .actions {border-top:1px solid var(--line);padding:16px 24px;margin:0}
+.practice .phase-heading {display:flex;align-items:center;gap:12px;color:var(--accent);font-size:13px;font-weight:650;text-align:center}
+.practice .phase-heading:before,.practice .phase-heading:after {content:"";height:1px;flex:1;background:var(--line)}
+.practice .outline:disabled {cursor:default}
+.example-fill {display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+.example-fill button {flex-shrink:0;font-size:14px;padding:8px 12px}
+.practice .end {margin-top:40px}
+@media(max-width:740px) {
+  .example-bar {padding-top:12px}
+  .example-bar span {font-size:13px}
+  .example-bar nav {grid-template-columns:1fr;gap:6px}
+  .example-bar select {font-size:14px;height:38px;padding:4px 8px}
+  .practice #nav {gap:10px;font-size:13px}
+  .practice .workspace {padding-top:12px}
+  .practice .chat {height:auto;min-height:0}
+  .practice .chat .actions {padding:12px 15px}
+  .practice .role {order:1}
+  .practice aside {display:contents}
+  .practice .end {margin-top:18px;padding:22px}
+  .example-fill {gap:8px}
+  .example-link {margin-top:16px}
 }
