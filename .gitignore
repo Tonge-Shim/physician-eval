@@ -1,0 +1,16 @@
+# Keep local settings, credentials and study data out of the frontend repository.
+.env
+.env.*
+*.pem
+*.key
+*.json
+*.jsonl
+*.csv
+*.tsv
+*.yaml
+*.yml
+node_modules/
+sessions/
+records/
+artifacts/
+.DS_Store
