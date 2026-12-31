@@ -545,16 +545,29 @@ async function openVisits(label, blockNumber = state.block) {
   const scroll = [window.scrollX, window.scrollY];
   const messages = $("messages"), top = messages && messages.scrollTop;
   let data;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const loading = document.createElement("div");
+  loading.className = "waiting visit-loading";
+  loading.setAttribute("role", "status");
+  loading.textContent = t("이전 평가를 불러오는 중입니다…", "Loading previous assessments…");
+  document.body.append(loading);
+  $("notice").hidden = true;
   app.inert = header.inert = true;
   try {
-    data = await api("visits");
+    data = await api("visits", null, controller.signal);
     if (data.revision !== state.revision || !data.visits.length) {
       throw new Error(t("진행 상태가 변경됐습니다. 새로고침 후 다시 확인해 주세요.", "Your session changed. Refresh to see the latest visits."));
     }
   } catch (err) {
-    notice(err);
+    notice(controller.signal.aborted || err instanceof TypeError
+      ? new Error(t("이전 평가를 불러오지 못했습니다. 연결을 확인하고 다시 눌러 주세요.",
+        "Could not load previous assessments. Check your connection and try again."))
+      : err);
     return;
   } finally {
+    clearTimeout(timeout);
+    loading.remove();
     app.inert = header.inert = false;
   }
 

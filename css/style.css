@@ -153,8 +153,9 @@ blockquote {background:#f2f6f6;border-radius:10px;padding:16px;white-space:pre-w
 .end {max-width:570px;margin:12vh auto;padding:40px}
 .end h1 {margin:12px 0}
 #visits {margin-top:14px;width:100%;padding:9px 10px;font-size:14px}
-.sequence .visit-link {flex:1;white-space:nowrap;padding:6px 0;border-radius:7px;font-size:13px;background:var(--mint);color:var(--accent);border-color:#bfded5}
-.sequence .visit-link:hover {border-color:var(--accent);text-decoration:underline}
+.sequence .visit-link {flex:1;white-space:nowrap;padding:6px 0;border-radius:7px;font-size:13px;background:var(--mint);color:var(--accent);border-color:#bfded5;text-decoration:underline;text-underline-offset:3px}
+.sequence .visit-link:hover {border-color:var(--accent)}
+.visit-loading {position:fixed;top:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;z-index:3;background:var(--paper);border:1px solid var(--line);padding:12px 18px;border-radius:10px;box-shadow:0 4px 14px #14362e20;pointer-events:none}
 .visit-row {display:flex;align-items:flex-start;gap:8px;margin-bottom:9px}
 .visit-row details {flex:1;min-width:0;margin:0}
 .visit-row button {flex-shrink:0;font-size:14px;padding:12px}
