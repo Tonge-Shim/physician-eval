@@ -64,6 +64,11 @@ header {background:var(--paper);border-bottom:1px solid var(--line)}
 aside {display:flex;flex-direction:column;gap:16px}
 aside .panel {padding:22px}
 .case h2 {margin:10px 0 5px}
+.case-trait {margin-top:13px;padding-top:11px;border-top:1px solid var(--line);font-size:14px;line-height:1.55}
+.trait-heading {display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 8px;margin-bottom:4px}
+.trait-heading span {font-size:13px;color:var(--soft)}
+.trait-heading strong {color:var(--ink);white-space:nowrap}
+.case-trait + .sequence {margin-top:13px}
 .sequence {margin-top:20px;gap:5px}
 .sequence span {flex:1;text-align:center;padding:6px 0;border-radius:7px;background:#f2f5f5;font-size:13px;color:var(--soft)}
 .sequence .current {background:var(--accent);color:white;font-weight:650}
@@ -144,8 +149,23 @@ fieldset .hint {margin-top:8px}
 .feedback p {margin:15px 0 8px}
 blockquote {background:#f2f6f6;border-radius:10px;padding:16px;white-space:pre-wrap}
 #notice {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:white;background:#893a28;max-width:92%;width:max-content;padding:13px 18px;border-radius:10px;z-index:3}
+#notice.success {background:var(--accent);pointer-events:none}
 .end {max-width:570px;margin:12vh auto;padding:40px}
 .end h1 {margin:12px 0}
+#visits {margin-top:14px;width:100%;padding:9px 10px;font-size:14px}
+.sequence .visit-link {flex:1;white-space:nowrap;padding:6px 0;border-radius:7px;font-size:13px;background:var(--mint);color:var(--accent);border-color:#bfded5}
+.sequence .visit-link:hover {border-color:var(--accent);text-decoration:underline}
+.visit-row {display:flex;align-items:flex-start;gap:8px;margin-bottom:9px}
+.visit-row details {flex:1;min-width:0;margin:0}
+.visit-row button {flex-shrink:0;font-size:14px;padding:12px}
+.questionnaire .actions small {flex:1 1 230px}
+.visit-nav {position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#f4f7f7;padding:14px 0;border-bottom:1px solid var(--line)}
+.visit-nav select {flex:1;min-width:0;margin:0;height:44px;text-overflow:ellipsis}
+.visit-nav button {white-space:nowrap}
+.visit-nav :disabled,#visit-screen button:disabled {cursor:default}
+#visit-screen .workspace {padding-top:18px}
+#visit-screen .sequence[inert] {opacity:.65}
+#visit-return {margin-left:auto}
 .hidden,[hidden] {display:none!important}
 @media(max-width:900px) {
   .welcome {grid-template-columns:1fr 1fr;gap:25px}
@@ -154,6 +174,16 @@ blockquote {background:#f2f6f6;border-radius:10px;padding:16px;white-space:pre-w
   .chat-title {flex-wrap:wrap}
 }
 @media(max-width:740px) {
+  .visit-nav {flex-wrap:wrap;gap:6px;padding:8px 0}
+  .visit-nav select {order:-1;flex-basis:100%;height:39px;padding:5px 9px;font-size:14px}
+  .visit-nav button {padding:8px;font-size:13px}
+  .visit-nav:has(#visit-confirm:not([hidden])) :is(#visit-prev,#visit-next) {display:none}
+  #visit-screen aside {display:contents}
+  #visit-screen .role {order:1}
+  .visit-row button {font-size:13px;padding:12px 8px}
+  .visit-row summary {padding:12px;font-size:14px}
+  .visit-row:has(details[open]) {flex-wrap:wrap}
+  .visit-row details[open] {flex-basis:100%}
   .bar,main {width:94%}
   .bar {height:59px;gap:6px}
   .brand {font-size:15px;gap:6px}
@@ -171,6 +201,8 @@ blockquote {background:#f2f6f6;border-radius:10px;padding:16px;white-space:pre-w
   aside .panel {padding:13px 16px}
   .case h2 {font-size:19px;margin:2px 0}
   .case .eyebrow {float:right;font-size:11px}
+  .case-trait {margin-top:9px;padding-top:8px}
+  .case-trait + .sequence {margin-top:9px}
   .sequence {margin-top:9px}
   .role h3 {display:inline;font-size:16px;margin-left:8px}
   .role small {display:inline}

@@ -37,8 +37,9 @@ async function api(path, payload, signal, accessCode = code) {
   return response.json();
 }
 
-function notice(err) {
-  $("notice").textContent = err.message;
+function notice(err, success = false) {
+  $("notice").classList.toggle("success", success);
+  $("notice").textContent = success ? err : err.message;
   $("notice").hidden = false;
   clearTimeout(notice.timer);
   notice.timer = setTimeout(() => $("notice").hidden = true, 7000);
@@ -169,6 +170,13 @@ function sidebar(state) {
       <div class="eyebrow">${t("사례","CASE")} ${String(state.block).padStart(2,"0")} / ${state.blocks}</div>
       <h2>${esc(b.chiefcomplaint)}</h2>
       <p class="muted">${esc(b.age)}${t("세"," years")} · ${esc(b.gender)} · ${esc(b.arrival_transport)}</p>
+      ${b.trait_summary ? `<div class="case-trait">
+        <div class="trait-heading">
+          <span>${t("환자 성향", "Temperament")}</span>
+          ${b.trait_label ? `<strong lang="en">${esc(b.trait_label)}</strong>` : ""}
+        </div>
+        <p>${esc(b.trait_summary)}</p>
+      </div>` : ""}
       <div class="sequence">${progress}</div>
     </div>
     <div class="panel role ${support ? "" : "warm"}">
@@ -338,16 +346,19 @@ function feedback(state) {
 
 function questionnaire(state) {
   const section = {rating,ranking,feedback}[state.phase];
+  const hint = state.phase === "feedback"
+    ? t("피드백 문항은 제출 후 수정할 수 없습니다.", "Feedback is final once submitted.")
+    : t("개별 평가와 순위는 완료 후에도 수정할 수 있습니다.", "You can edit ratings and rankings even after completion.");
   return `<form id="action" class="panel questionnaire">
-    ${section(state)}<div class="actions"><small>${t("제출한 응답은 수정할 수 없습니다.", "Submitted answers are final.")}</small>
-    ${primary(t("저장하고 계속","Save and continue"))}</div></form>`;
+    ${section(state)}<div class="actions"><small>${hint}</small>
+    ${primary(state.phase === "ranking" ? t("순위 저장하고 계속", "Save ranking and continue") : t("저장하고 계속","Save and continue"))}</div></form>`;
 }
 
-function ratingAnswer(form) {
+function ratingAnswer(form, onError = notice) {
   const q2 = form.getAll("q2");
   const other = form.get("other") || "";
   if (!q2.length || (q2.includes("other") && !other.trim())) {
-    notice(new Error(t("Q2 응답을 완료해 주세요.", "Please complete Q2.")));
+    onError(new Error(t("Q2 응답을 완료해 주세요.", "Please complete Q2.")));
     return null;
   }
   return {kind:"rating", q1:Number(form.get("q1")), q2, other};
@@ -380,8 +391,7 @@ function handleForm(event) {
   submit({kind,...values});
 }
 
-function bindSurvey(phase = state.phase) {
-  const form = $("action");
+function bindSurvey(phase = state.phase, form = $("action")) {
   if (phase === "rating") {
     const boxes = Array.from(form.querySelectorAll('[name="q2"]'));
     boxes.forEach(box => box.onchange = () => {
@@ -461,6 +471,218 @@ function completion() {
     <h1>${t("평가를 마쳤습니다","Study complete")}</h1><p>${t("모든 응답이 저장되었습니다. 참여해 주셔서 감사합니다.", "All responses have been saved. Thank you for your time.")}</p></section>`;
 }
 
+function attachVisits() {
+  if (!state.completed) return;
+  const panel = app.querySelector(".case, .end");
+  panel.insertAdjacentHTML("beforeend", `<button type="button" class="outline" id="visits">
+    ${state.phase === "done" ? t("평가 및 순위 확인·수정", "Review and edit answers") : t("← 이전 평가 및 순위", "← Previous assessments")}</button>`);
+  $("visits").onclick = () => openVisits();
+  if (["rating","ranking"].includes(state.phase)) {
+    const actions = $("action").querySelector(".actions");
+    actions.insertAdjacentHTML("afterbegin", `<button type="button" id="previous-assessment" class="outline">← ${t("이전", "Back")}</button>`);
+    $("previous-assessment").onclick = () => openVisits();
+  }
+  app.querySelectorAll(".sequence span.past").forEach((span, index) => {
+    const label = "ABC"[index];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "visit-link";
+    button.textContent = patient(label);
+    button.title = t("대화와 평가 보기", "View conversation and rating");
+    button.onclick = () => openVisits(label);
+    span.replaceWith(button);
+  });
+  if (state.phase !== "ranking") return;
+  app.querySelectorAll("#action > details").forEach((details, i) => {
+    const row = document.createElement("div");
+    row.className = "visit-row";
+    details.replaceWith(row);
+    row.append(details);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "outline";
+    button.textContent = t("평가 수정", "Edit rating");
+    button.setAttribute("aria-label", patient(state.patients[i].label) + " · " + button.textContent);
+    button.onclick = () => openVisits(state.patients[i].label);
+    row.append(button);
+  });
+}
+
+function fillSavedAssessment(form, step, block) {
+  const set = (name, value) => {
+    for (const input of form.querySelectorAll("input")) {
+      if (input.name === name && input.value === String(value)) input.checked = true;
+    }
+  };
+  if (step.phase === "rating" && step.p.rating) {
+    const answer = step.p.rating;
+    set("q1", answer.q1);
+    answer.q2.forEach(value => set("q2", value));
+    form.elements.other.required = answer.q2.includes("other");
+    form.elements.other.hidden = form.elements.other.disabled = !form.elements.other.required;
+    form.elements.other.value = answer.other;
+  } else if (step.phase === "ranking" && block.ranking) {
+    const {ranks,reason,undecidable} = block.ranking;
+    const group = n => ["A","B","C"].filter(label => ranks[label] === n).join("");
+    const first = group(1);
+    const best = undecidable ? "undecidable" : first.length > 1 ? "tie" : first;
+    set("best", best);
+    $("followup").innerHTML = followup(best);
+    set("next", best === "tie" ? first : group(2));
+    form.elements.reason.value = reason;
+    $("comparison").hidden = false;
+    $("comparison").textContent = comparison(new FormData(form)).preview;
+  } else if (step.phase === "feedback" && block.feedback) {
+    Object.entries(block.feedback).forEach(([label, score]) => set(label, score));
+  }
+}
+
+// Hold the in-progress form and its listeners while showing a saved assessment.
+async function openVisits(label, blockNumber = state.block) {
+  if (busy || (ui.running && ui.running()) || $("visit-screen")) return;
+  const header = document.querySelector("header");
+  const trigger = document.activeElement;
+  const scroll = [window.scrollX, window.scrollY];
+  const messages = $("messages"), top = messages && messages.scrollTop;
+  let data;
+  app.inert = header.inert = true;
+  try {
+    data = await api("visits");
+    if (data.revision !== state.revision || !data.visits.length) {
+      throw new Error(t("진행 상태가 변경됐습니다. 새로고침 후 다시 확인해 주세요.", "Your session changed. Refresh to see the latest visits."));
+    }
+  } catch (err) {
+    notice(err);
+    return;
+  } finally {
+    app.inert = header.inert = false;
+  }
+
+  const steps = [];
+  for (const visit of data.visits) {
+    steps.push({phase:"rating", p:visit, block:visit.block});
+    if (visit.label === "C" && visit.ranking) {
+      steps.push({phase:"ranking", block:visit.block});
+    }
+  }
+  const live = Array.from(app.childNodes);
+  const done = state.phase === "done";
+  const returnText = done ? t("완료 화면으로", "Back to completion") : t("현재 화면으로", "Resume study");
+  header.hidden = true;
+  $("notice").hidden = true;
+  app.innerHTML = `<nav class="visit-nav" aria-label="${t("지난 평가", "Past assessments")}">
+    <button class="outline" id="visit-prev">← ${t("이전", "Previous")}</button>
+    <select id="visit-choice" aria-label="${t("사례와 평가 선택", "Choose case and assessment")}"></select>
+    <button class="outline" id="visit-next">${t("다음", "Next")} →</button>
+    <button class="quiet" id="visit-return"></button>
+    <button class="primary" id="visit-confirm" form="action" type="submit" hidden>${t("변경 확정", "Confirm changes")}</button>
+  </nav><div id="visit-screen"></div>`;
+  const screen = $("visit-screen"), menu = $("visit-choice");
+  const back = $("visit-prev"), next = $("visit-next"), exit = $("visit-return"), confirmEdit = $("visit-confirm");
+  let position, dirty = false;
+  const find = (block, key) => steps.findIndex(s => s.block === block && (s.p ? s.p.label : "ranking") === key);
+  for (const [i, step] of steps.entries()) {
+    const v = step.p || steps[i - 1].p;
+    const style = v.style === "supportive" ? "Supportive" : "Dismissive";
+    const prefix = state.blocks > 2 ? t(`사이클 ${v.cycle}`, `Cycle ${v.cycle}`) : t(`사례 ${v.block}`, `Case ${v.block}`);
+    const title = step.p ? patient(v.label) + t(" 평가", " rating") : t("세 환자 순위", "Ranking");
+    menu.add(new Option([prefix, style, title].join(" · "), i));
+  }
+
+  function resume() {
+    document.removeEventListener("keydown", escape);
+    $("notice").hidden = true;
+    app.replaceChildren(...live);
+    header.hidden = false;
+    if (messages) messages.scrollTop = top;
+    trigger.focus({preventScroll:true});
+    window.scrollTo(...scroll);
+  }
+  function escape(event) {
+    if (event.key === "Escape" && !busy && !dirty) resume();
+  }
+  function show(index) {
+    if (index === steps.length) return resume();
+    position = index;
+    menu.value = index;
+    const step = steps[index];
+    const patients = data.visits.filter(v => v.block === step.block);
+    const first = patients[0];
+    const view = {block:step.block, blocks:state.blocks, cycle:first.cycle, style:first.style,
+      phase:step.phase, briefing:first.briefing, patients, ranking:first.ranking};
+    if (step.p) Object.assign(view, {label:step.p.label, messages:step.p.messages});
+    screen.innerHTML = `<div class="workspace">${sidebar(view)}
+      <form id="action" class="panel questionnaire" autocomplete="off">
+        ${step.p ? rating(view) : ranking(view)}
+        <div class="actions">
+          <small>${t("답을 바꾼 뒤 ‘변경 확정’을 누르면 저장됩니다.", "Choose Confirm changes to save an edit.")}</small>
+          <button type="submit" class="primary"></button>
+        </div>
+      </form></div>`;
+    const form = $("action"), advance = form.querySelector(".primary");
+    bindSurvey(step.phase, form);
+    fillSavedAssessment(form, step, view);
+    screen.querySelectorAll(".sequence span").forEach((span, i) => {
+      if (!patients[i] || patients[i] === step.p) return;
+      const button = document.createElement("button");
+      button.className = "visit-link";
+      button.textContent = patient(patients[i].label);
+      button.onclick = () => show(find(step.block, patients[i].label));
+      span.replaceWith(button);
+    });
+    const values = () => new URLSearchParams(new FormData(form)).toString();
+    const original = values();
+    function sync() {
+      dirty = values() !== original;
+      menu.disabled = dirty;
+      back.disabled = dirty || position === 0;
+      next.disabled = dirty || position === steps.length-1;
+      screen.querySelector(".sequence").inert = dirty;
+      exit.textContent = dirty ? t("수정 취소", "Cancel edit") : returnText;
+      confirmEdit.hidden = !dirty;
+      advance.textContent = dirty ? t("변경 확정", "Confirm changes")
+        : position === steps.length-1 ? returnText : t("다음 →", "Next →");
+      advance.disabled = confirmEdit.disabled = !step.p && !comparison(new FormData(form));
+    }
+    form.addEventListener("input", sync);
+    form.addEventListener("change", sync);
+    sync();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy) return;
+      if (!dirty) return show(position + 1);
+      const fields = new FormData(form);
+      const answer = step.p ? ratingAnswer(fields) : comparison(fields);
+      if (!answer) return;
+      const change = step.p
+        ? {...answer, kind:"revise_rating", label:step.p.label}
+        : {kind:"revise_ranking", ranks:answer.ranks, undecidable:answer.undecidable, reason:fields.get("reason")};
+      busy = app.inert = true;
+      try {
+        const result = await api("action", {...change, block:step.block, revision:data.revision});
+        state.revision = result.revision;
+        app.inert = false;
+        resume();
+        notice(t("변경 내용을 저장했습니다.", "Changes saved."), true);
+      } catch (err) {
+        notice(err);
+      } finally {
+        busy = app.inert = false;
+      }
+    };
+    $("notice").hidden = true;
+    window.scrollTo(0,0);
+  }
+  back.onclick = () => show(position - 1);
+  next.onclick = () => show(position + 1);
+  menu.onchange = () => show(Number(menu.value));
+  exit.onclick = () => dirty ? show(position) : resume();
+  document.addEventListener("keydown", escape);
+  const initial = label ? find(blockNumber, label) : steps.length-1;
+  show(initial < 0 ? steps.length-1 : initial);
+  menu.focus({preventScroll:true});
+}
+
 function render() {
   lang = state.language;
   document.documentElement.lang = lang;
@@ -477,14 +699,15 @@ function render() {
   };
   if (ui.session) ui.session();
   if (state.phase === "done") {
-    code = "";
     app.innerHTML = completion();
+    attachVisits();
     window.scrollTo(0,0);
     return;
   }
   const clinical = ["greeting","history","plan"].includes(state.phase);
   app.innerHTML = `<div class="workspace">${sidebar(state)}${clinical ? chat(state, diagnosing) : questionnaire(state)}</div>`;
   if (ui.workspace) ui.workspace(clinical);
+  attachVisits();
   $("action").onsubmit = handleForm;
   if (clinical) {
     const area = $("messages");
@@ -518,6 +741,10 @@ function render() {
 // Two fictional Korean cases. Only the doctor and patient lines, recorded
 // working diagnosis, and case briefing are included. A/B/C are visit labels.
 function exampleCases() {
+  const trait = {
+    trait_label: "Neutral",
+    trait_summary: t("말수와 감정 표현은 보통인 편입니다.", "They are moderately talkative and expressive.")
+  };
   function visit(label, diagnosis, lines) {
     const messages = lines.map((content, i) => ({
       role:i % 2 ? "Patient" : "Doctor", content,
@@ -528,7 +755,7 @@ function exampleCases() {
   return [
     {
       style:"supportive",
-      briefing:{chiefcomplaint:t("합창 연습 후 쉰 목소리", "Hoarseness after choir rehearsal"), age:32, gender:t("여성", "Female"), arrival_transport:t("도보 내원", "Walk-in")},
+      briefing:{chiefcomplaint:t("합창 연습 후 쉰 목소리", "Hoarseness after choir rehearsal"), age:32, gender:t("여성", "Female"), arrival_transport:t("도보 내원", "Walk-in"), ...trait},
       patients:[
         visit("A", "급성 성대염", [
           "목소리가 갑자기 안 나와서 많이 당황하셨을 텐데, 잘 찾아오셨습니다. 성가대 연습 후에 목이 쉬었다고 하셨는데, 노래를 하실 때 목에 통증이 느껴졌거나 무리하게 소리를 낸 기억이 있으신가요?",
@@ -591,7 +818,7 @@ function exampleCases() {
     },
     {
       style:"dismissive",
-      briefing:{chiefcomplaint:t("계단에서 접질린 오른쪽 발목", "Right ankle injury on the stairs"), age:29, gender:t("남성", "Male"), arrival_transport:t("지인 차량으로 내원", "Arrived by car with a friend")},
+      briefing:{chiefcomplaint:t("계단에서 접질린 오른쪽 발목", "Right ankle injury on the stairs"), age:29, gender:t("남성", "Male"), arrival_transport:t("지인 차량으로 내원", "Arrived by car with a friend"), ...trait},
       patients:[
         visit("A", "전거비인대 염좌", [
           "계단 높이는 중요하지 않습니다. 체중 부하가 가능합니까?",
