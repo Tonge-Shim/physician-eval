@@ -29,7 +29,9 @@ async function api(path, payload, signal, accessCode = code) {
   const response = await fetch(apiRoot + path, options);
   if (!response.ok) {
     if (ui.explainError) await ui.explainError(response, payload);
-    const msg = response.status === 401 ? t("참여 코드를 확인해 주세요.", "Check your access code.") :
+    const msg = response.status === 401 ? (config && config.named_login
+      ? t("이름과 참여 코드를 확인해 주세요. 기존 코드만 받았다면 이름을 비워 주세요.", "Check your name and code. For a code-only invitation, leave the name blank.")
+      : t("참여 코드를 확인해 주세요.", "Check your access code.")) :
       response.status === 409 ? t("진행 상태가 변경됐거나 입력이 올바르지 않습니다. 새로고침 후 확인해 주세요.", "Check your entries or refresh to see the latest saved state.") :
       t("요청을 완료하지 못했습니다. 입력을 확인하고 다시 시도해 주세요.", "Request failed. Check your input and try again.");
     throw new Error(msg);
@@ -50,6 +52,7 @@ function loginPage(loading = false) {
   $("nav").innerHTML = '<button id="language" class="quiet">' + t("English", "한국어") + '</button>';
   $("language").onclick = () => {lang = t("en", "ko"); loginPage(loading);};
   const previous = $("code") && $("code").value;
+  const previousName = $("participant-name") && $("participant-name").value;
   const available = Boolean(config);
   const n = available ? config.cycles : 1;
   const minimum = available ? config.min_history : 6;
@@ -72,6 +75,11 @@ function loginPage(loading = false) {
     <form id="login" class="panel">
       <h2>${t("평가 참여","Join the study")}</h2>
       <p class="muted">${t(`상담 ${6*n}회 · 순위 비교 ${2*n}회`, `${6*n} consultations · ${2*n} rankings`)}</p>
+      ${available && config.named_login ? `<label>${t("이름", "Name")}
+        <input id="participant-name" type="text" maxlength="80" autocomplete="off" spellcheck="false"
+          placeholder="${t("등록한 이름 입력", "Enter your registered name")}">
+        <small>${t("기존 참여 코드만 받으신 분은 이름을 비워 주세요.", "If you received a code only, leave this blank.")}</small>
+      </label>` : ""}
       <label>${t("참여 코드","Access code")}
         <input id="code" type="password" autocomplete="off" required ${available ? "" : "disabled"} placeholder="${t("발급받은 코드 입력","Enter your code")}">
       </label>
@@ -88,6 +96,10 @@ function loginPage(loading = false) {
     </form>
   </section>`;
   $("languageChoice").value = lang;
+  if ($("participant-name")) {
+    $("participant-name").value = previousName || "";
+    $("code").value = previous || "";
+  }
   if (ui.exampleLink) ui.exampleLink();
   const button = $("login").querySelector("button");
   button.disabled = !available;
@@ -107,6 +119,8 @@ function loginPage(loading = false) {
     try {
       const params = {language:$("languageChoice").value};
       if (ui.prepareLogin) ui.prepareLogin(params);
+      const name = $("participant-name");
+      if (name) code = await ui.signInToken(name.value, code);
       state = await api("login", params);
       if (ui.signedIn) ui.signedIn();
       render();
@@ -1017,6 +1031,27 @@ function startExample(language) {
 }
 
 "use strict";
+
+// Only the derived credential leaves the browser. Neither names nor
+// personal codes belong in the public bundle, request URL, or session data.
+ui.signInToken = async (name, personalCode) => {
+  const keyText = personalCode.replace(/[\s-]/g, "").toUpperCase();
+  if (!name.trim()) {
+    if (personalCode.length === 24 || keyText.length !== 16) return personalCode;
+    throw new Error(t("개인 코드와 함께 등록한 이름을 입력해 주세요.",
+      "Please enter the name registered with this personal code."));
+  }
+  if (!/^[A-Z2-9]{16}$/.test(keyText)) {
+    throw new Error(t("이름과 함께 발급받은 16자리 개인 코드를 입력해 주세요.",
+      "Enter the 16-character personal code issued with your name."));
+  }
+  const utf8 = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", utf8.encode(keyText),
+    {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key,
+    utf8.encode(name.normalize("NFC").replace(/\s/g, "")));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
+};
 
 async function start() {
   if (apiRoot) {
