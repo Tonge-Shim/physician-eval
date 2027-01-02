@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>환자와 자유 대화 · Patient Study</title>
+  <link rel="stylesheet" href="../css/style.css?v=b8172d9044cc">
+  <link rel="stylesheet" href="./chat.css?v=4de91da3e1ee">
+  <meta name="study-api" content="https://demersal-fugitively-savannah.ngrok-free.dev/api/">
+  <script src="./chat.js?v=2db57badc98f" defer></script>
+</head>
+<body>
+  <header><div class="bar">
+    <div class="brand">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#12695e"/>
+          <path d="M10 25.5l1-4A10 10 0 1 1 15 26l-5 1z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M13.5 17.5h9m-4.5-4.5v9" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>Patient Study
+      </div>
+    <span class="section-name">자유 대화</span>
+    <a id="nav" href="../">의사 평가로 이동 →</a>
+  </div></header>
+  <main class="welcome" id="chat-entry">
+    <div class="intro">
+      <div class="eyebrow">연구자 전용</div>
+      <h1>환자와 자유 대화</h1>
+      <p>환자 프로필과 성격, 시뮬레이터를 선택하고 의사 역할로 대화해 보세요.</p>
+      <div class="visit-overview">
+        <strong>첫 인사는 직접 건네세요.</strong>
+        환자가 답한 뒤에는 Qwen의 발화 추천을 받아 수정할 수 있어요.
+      </div>
+    </div>
+    <form class="panel" id="login" autocomplete="off">
+      <h2>연구자 입장</h2>
+      <small>연구 자료에 접근 자격이 있는 등록 연구자만 이용할 수 있어요.</small>
+      <label>이름<input id="chat-name" required maxlength="60" placeholder="등록한 이름" autocomplete="off"></label>
+      <button class="primary" type="submit">자유 대화 시작 <span aria-hidden="true">→</span></button>
+      <div id="entry-error" role="alert" class="error"></div>
+      <small>대화와 환자 상태는 연구용으로 저장되며 의사 평가에는 포함되지 않아요. 실제 환자의 개인정보는 입력하지 마세요.</small>
+    </form>
+  </main>
+  <main class="workspace" hidden>
+    <aside class="setup">
+      <section class="panel">
+        <h1>환자 설정</h1>
+        <fieldset id="settings" disabled>
+          <label>환자 프로필<select id="caseSel"></select></label>
+          <small id="caseInfo"></small>
+          <label>시뮬레이터
+            <select id="system">
+              <option value="opt">OPT</option>
+              <option value="pwp">PWP</option>
+              <option value="patientsim_ocean">PatientSim-OCEAN</option>
+              <option value="patientsim">PatientSim (기본 페르소나)</option>
+            </select>
+          </label>
+          <small id="systemNote"></small>
+          <label id="presetField">성격<select id="personality"></select></label>
+          <label id="psSetup" hidden>기본 페르소나<select id="personaSel"></select></label>
+          <small id="traitNote"></small>
+          <div id="oceanRows" hidden></div>
+          <p class="label">대화 언어</p>
+          <div class="seg wide" id="langSeg">
+            <button data-v="ko" class="on">한국어</button>
+            <button data-v="en">English</button>
+          </div>
+          <div id="condField" hidden>
+            <label>의사 프롬프트<select id="condSel" aria-describedby="condHint"></select></label>
+            <small id="condHint">환자의 첫 답변 후 ‘발화 추천’을 누르면 Qwen이 초안을 작성해요.</small>
+          </div>
+          <details id="advanced">
+            <summary>고급 설정</summary>
+            <div class="advanced-fields">
+              <label>Seed<input type="number" id="seed" min="0" max="2147483647" value="42"></label>
+              <label class="check"><input type="checkbox" id="survey">최종 계획 후 환자 설문 받기</label>
+              <small>직접 입력할 때는 ‘최종 계획 전송’으로 설문을 시작합니다.</small>
+              <details class="diagnosis"><summary>사례 진단 보기</summary><p id="diagnosis"></p></details>
+            </div>
+          </details>
+        </fieldset>
+        <button class="primary" id="startBtn" disabled>대화 시작 <span aria-hidden="true">→</span></button>
+        <p class="error" role="alert" id="setupError"></p>
+        <small id="patientModel"></small>
+      </section>
+    </aside>
+    <section class="panel chat" aria-label="자유 대화">
+      <div class="chat-title">
+        <div><h2 id="headTitle">환자와 자유 대화</h2>
+          <small id="headTurns">의사 역할로 환자에게 직접 질문해 보세요.</small>
+        </div>
+        <button id="closeBtn" class="outline" hidden>대화 종료</button>
+      </div>
+      <div id="messages" role="log" aria-live="polite">
+        <div class="empty">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M19 32H9l-5 4 1.5-10A13 13 0 0 1 17 7h8a13 13 0 0 1 12 9"/>
+            <path d="M29 17h5a10.5 10.5 0 0 1 9 16l1 8-7-3h-8a10.5 10.5 0 0 1 0-21Z"/>
+            <path d="M27 28h9m-4.5-4.5v9"/>
+          </svg>
+          <h3 id="previewCase">환자를 선택해 주세요</h3>
+          <p id="previewTrait"></p>
+          <p>대화 시작을 누른 뒤 환자에게 직접 첫 인사를 건네세요.</p>
+          <small>대화는 매 턴 자동 저장되며 의사 평가에 포함되지 않아요.</small>
+        </div>
+      </div>
+      <section class="composer" id="composer" hidden>
+        <small id="draftNotice" role="status" hidden>Qwen이 작성한 초안이에요. 내용을 확인하고 필요하면 수정한 뒤 전송하세요.</small>
+        <textarea id="draft" rows="2" maxlength="8000" aria-label="의사 메시지" placeholder="환자에게 하고 싶은 말을 입력하세요." disabled></textarea>
+        <div class="actions">
+          <button class="quiet" id="undoBtn" disabled>되돌리기</button>
+          <button class="outline" id="proposeBtn" hidden>발화 추천</button>
+          <button class="outline" id="finalBtn" hidden>최종 계획 전송</button>
+          <small class="key-hint" id="keyHint">Enter 전송 · Shift+Enter 줄바꿈</small>
+          <button class="primary" id="sendBtn" disabled>전송</button>
+        </div>
+      </section>
+      <div id="progress"><small role="status" id="busy"></small><span class="error" role="alert" id="chatError"></span></div>
+      <div id="done" hidden><strong>대화가 저장됐어요.</strong> 설정을 바꿔 새 대화를 시작할 수 있어요.
+        <button id="undoFinal" class="quiet" hidden>최종 계획 되돌리기</button>
+      </div>
+    <section class="drawer" id="drawer" hidden>
+      <div class="drawer-head" id="drawerHead" role="button" tabindex="0" aria-expanded="true" aria-controls="drawerBody" title="클릭해서 접기/펼치기">
+        <strong>환자 상태</strong>
+        <span class="summary" id="stateSummary">세션을 시작하면 표시됩니다.</span>
+        <span class="caret" id="drawerCaret">▾ 접기</span>
+      </div>
+      <div class="drawer-body" id="drawerBody">
+        <div class="sub" id="stateNote"></div>
+        <div id="stateBody" class="hidden drawer-grid">
+          <div>
+            <h2>현재 PA</h2>
+            <div id="paGauges"></div>
+          </div>
+          <div>
+            <h2>궤적 · PA</h2>
+            <div class="legend">
+              <span><i style="background:var(--c-p)"></i>Pleasure</span>
+              <span><i style="background:var(--c-a)"></i>Arousal</span>
+            </div>
+            <div id="paChart"></div>
+          </div>
+          <div>
+            <h2>현재 ABI</h2>
+            <div id="abiGauges"></div>
+          </div>
+          <div>
+            <h2>궤적 · ABI</h2>
+            <div class="legend">
+              <span><i style="background:var(--c-ab)"></i>Ability</span>
+              <span><i style="background:var(--c-be)"></i>Benevolence</span>
+              <span><i style="background:var(--c-in)"></i>Integrity</span>
+            </div>
+            <div id="abiChart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </section>
+  </main>
+</body>
+</html>

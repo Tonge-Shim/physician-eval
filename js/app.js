@@ -917,6 +917,9 @@ ui.exampleLink = () => {
   app.querySelector(".intro").insertAdjacentHTML("beforeend", `
     <a class="example-link" href="?example${t("", "=en")}">
       ${t("코드 없이 평가 체험하기", "Try the evaluation without a code")} <span aria-hidden="true">→</span>
+    </a>
+    <a class="example-link" href="./chat/" target="_blank" rel="noopener">
+      ${t("연구자 자유 대화", "Researcher chat")} <span aria-hidden="true">↗</span>
     </a>`);
 };
 

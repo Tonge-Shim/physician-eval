@@ -1,0 +1,135 @@
+:root {
+  --muted:var(--soft); --panel:var(--paper); --band:#11695d12; --accent-ink:white;
+  --c-p:#2a7de1; --c-a:#d36d0f; --c-ab:#21855b; --c-be:#9b55d1; --c-in:#c9406a;
+}
+.section-name {border-left:1px solid var(--line);padding-left:14px;font-size:15px;font-weight:600}
+#nav {color:var(--accent);font-weight:600;text-decoration:none;font-size:14px}
+#nav:hover {text-decoration:underline}
+.workspace {grid-template-columns:330px minmax(0,1fr);align-items:start}
+.setup,.chat {min-width:0}
+.setup .panel {padding:23px}
+.setup h1 {font-size:23px}
+.drawer h2 {font-size:14px;margin:15px 0 7px}
+.setup fieldset {margin:0}
+.setup label,.label {margin-top:17px;font-size:14px;font-weight:650}
+.setup small {margin-top:6px}
+.setup select {height:44px;padding:8px 11px;text-overflow:ellipsis}
+.setup fieldset:disabled :is(select,button,input) {cursor:default}
+.setup .check {display:flex;align-items:center;gap:6px}
+.check input {accent-color:var(--accent)}
+#startBtn {width:100%;margin-top:17px;padding:13px}
+#patientModel {text-align:center;margin-top:12px;font-size:12px}
+#advanced {margin:19px 0 0;border-width:1px 0 0;border-radius:0}
+#advanced>summary {padding:13px 0 0;font-size:14px}
+#advanced .diagnosis {margin:15px 0 0}
+.diagnosis summary,.diagnosis p {font-size:13px;padding:9px 12px}
+#oceanRows {margin-top:12px}
+.sub,.kv {font-size:12px;color:var(--soft)}
+.error {font-size:14px;color:#973720}
+#setupError:not(:empty) {margin-top:10px}
+#progress:has(:not(:empty)) {padding:8px 22px}
+#done {font-size:14px;padding:17px 22px;background:var(--mint);color:var(--accent)}
+.chat {min-height:620px;position:sticky;top:14px}
+.chat-title {gap:8px;padding:20px 24px}
+.chat-title h2 {font-size:20px}
+.chat-title small {margin-top:4px}
+#closeBtn {white-space:nowrap;font-size:14px;padding:8px 12px}
+.empty {margin:auto;text-align:center;color:var(--soft);font-size:15px;line-height:1.8}
+.empty svg {display:block;width:72px;margin:0 auto 18px;background:var(--mint);color:var(--accent);border-radius:22px;padding:14px}
+.empty h3 {color:var(--ink)}
+#previewTrait {color:var(--accent);font-weight:600;margin:5px 0 18px;font-size:14px}
+.empty small {margin-top:5px}
+#messages {overflow-anchor:none}
+#messages article {flex-shrink:0;min-width:0}
+#messages .reason {margin:6px 0 0;font-size:13px;max-width:540px}
+.reason summary,.reason p {font-size:13px;padding:6px 10px}
+.composer textarea {margin:0}
+#draftNotice {color:var(--accent);margin-bottom:7px}
+#draftNotice:not([hidden]) + #draft {min-height:min(136px,15dvh);border-color:var(--accent)}
+.actions {justify-content:flex-start;gap:6px;margin-top:10px}
+.actions button {font-size:14px;padding:8px 13px}
+#sendBtn {padding:9px 24px}
+#draft:disabled,.actions :disabled {cursor:default}
+.tag {font-size:11px;color:var(--accent)}
+.seg {margin:7px 0;border:1px solid var(--line);border-radius:9px;overflow:hidden;display:flex}
+.seg button {border:0;border-radius:0;flex:1;background:white;font-size:14px;padding:9px 4px}
+.seg button+button {border-left:1px solid var(--line)}
+.seg button.on {background:var(--accent);color:white;opacity:1}
+.seg button:focus-visible {outline-offset:-3px}
+.ocean-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ocean-row span { font-size: 13px; }
+.ocean-row .seg button { padding: 3px 8px; font-size: 12px; }
+.dots span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; opacity: .3; animation: blink 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+.deltas { display: flex; gap: 4px; flex-wrap: wrap; padding: 2px 10px 6px; }
+.delta { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--mint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.endpoint { align-self: stretch; border: 1px dashed var(--accent); border-radius: 12px; padding: 12px 14px; background: var(--panel); }
+.endpoint h3 { margin: 0 0 6px; font-size: 14px; }
+.endpoint .q { color: var(--muted); font-size: 13px; margin: 6px 0; }
+.endpoint .a { white-space: pre-wrap; }
+.gauge { margin-bottom: 12px; }
+.gauge-head { display: flex; justify-content: space-between; font-size: 13px; }
+.gauge-head .val { font-variant-numeric: tabular-nums; }
+.gauge-bar { position: relative; height: 12px; border-radius: 6px; background: #eff5f3; margin-top: 4px; overflow: hidden; }
+.gauge-bar .band { position: absolute; top: 0; bottom: 0; background: var(--band); }
+.gauge-bar .gtick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.gauge-bar .mark { position: absolute; top: 1px; width: 10px; height: 10px; border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--panel); }
+.gauge-bar .ghost { position: absolute; top: 2px; width: 8px; height: 8px; border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--muted); background: transparent; opacity: .6; }
+.gauge .lvl { font-size: 11px; color: var(--muted); }
+svg text { fill: var(--muted); font-size: 10px; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin: 4px 0 10px; }
+.legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+/* 환자 상태: 입력창 아래의 접이식 패널 */
+.drawer { flex: none; border-top: 1px solid var(--line); background: var(--panel); }
+.drawer-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 18px; cursor: pointer; user-select: none; }
+.drawer-head:hover { background: #eff5f3; }
+.summary { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.summary b { color: var(--ink); font-weight: 600; }
+.caret { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.drawer-body { padding: 0 18px 14px; max-height: 30vh; overflow-y: auto; } /* 헤더 포함 화면의 약 1/3 */
+.drawer.collapsed .drawer-body { display: none; }
+.drawer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 0 28px; }
+.drawer-grid h2 { margin-top: 12px; }
+.drawer-grid svg { display: block; max-width: 440px; }
+
+.drawer-head {padding:12px 20px;gap:8px}
+.drawer-head strong {font-size:14px}
+.drawer-head:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.drawer-body {max-height:min(31vh,260px)}
+.drawer-grid>div {min-width:0}
+@media(max-width:940px) {
+  .workspace {grid-template-columns:293px minmax(0,1fr);gap:12px}
+  .setup .panel {padding:16px}
+  .chat-title,.composer,#messages {padding:15px}
+  .summary {gap:5px}
+}
+@media(max-width:740px) {
+  #nav,.section-name {font-size:12px}
+  .section-name {padding-left:7px}
+  .workspace {margin:auto;display:flex;align-items:stretch}
+  .chat {min-height:0;position:static}
+  .setup .panel {padding:19px}
+  .setup h1 {font-size:21px}
+  .empty {font-size:14px}
+  .empty svg {width:48px;padding:9px;border-radius:14px;margin-bottom:10px}
+  .empty small,#previewTrait {margin:5px 0}
+  .chat-title h2 {font-size:17px}
+  .chat-title small {font-size:12px}
+  .workspace.live .setup {display:none}
+  .workspace.live .chat {height:calc(100dvh - 86px);min-height:475px}
+  .workspace.live #messages {flex:1;min-height:105px;max-height:none}
+  article {max-width:93%}
+  .drawer-head {padding:10px 14px}
+  .summary {order:3;width:100%}
+  .drawer-body {max-height:22dvh}
+  .actions button {padding:8px;font-size:13px}
+  #sendBtn {padding:8px 18px}
+}
+#leave-chat {font-size:14px;padding:7px 10px}
+#entry-error:not(:empty) {margin:8px 0}
+@media(max-width:480px) {
+  .bar:has(#leave-chat:not([hidden])) .section-name {display:none}
+  #leave-chat {font-size:12px;padding:6px}
+}
